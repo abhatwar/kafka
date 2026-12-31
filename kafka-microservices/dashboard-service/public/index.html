@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kafka Flow Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0f1b2d;
+        --bg-2: #132a33;
+        --panel: #f3f0e7;
+        --ink: #0b1a22;
+        --accent: #f0544f;
+        --accent-2: #3bb3b3;
+        --accent-3: #f4b247;
+        --muted: #6b7280;
+        --shadow: rgba(11, 26, 34, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", sans-serif;
+        color: var(--ink);
+        background: radial-gradient(circle at 20% 20%, #20435b 0%, #0f1b2d 45%, #0b141f 100%);
+        min-height: 100vh;
+      }
+
+      .frame {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+      }
+
+      header {
+        color: #f8f7f3;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 28px;
+        animation: fadeIn 800ms ease-out;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 3.2rem);
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        margin: 0;
+        font-size: 1rem;
+        color: rgba(248, 247, 243, 0.75);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 18px;
+        margin-bottom: 20px;
+      }
+
+      .card {
+        background: var(--panel);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 18px 40px var(--shadow);
+        animation: slideUp 700ms ease-out;
+      }
+
+      .card h2 {
+        margin: 0 0 6px;
+        font-size: 1.1rem;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.8rem;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #111827;
+        color: #f9fafb;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 14px;
+        max-height: 520px;
+        overflow: auto;
+        padding-right: 6px;
+      }
+
+      .event {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 8px;
+        border-left: 4px solid var(--accent);
+        animation: popIn 300ms ease-out;
+      }
+
+      .event.notification-sent {
+        border-left-color: var(--accent-2);
+      }
+
+      .event.payment-processed {
+        border-left-color: var(--accent-3);
+      }
+
+      .event-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+      }
+
+      .event-title span {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      pre {
+        margin: 0;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85rem;
+        background: #111827;
+        color: #f9fafb;
+        padding: 10px 12px;
+        border-radius: 12px;
+        overflow-x: auto;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.85rem;
+        color: rgba(248, 247, 243, 0.8);
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #12c2a8;
+        box-shadow: 0 0 12px rgba(18, 194, 168, 0.7);
+        animation: pulse 1.8s ease-in-out infinite;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes popIn {
+        from { opacity: 0; transform: scale(0.98); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.3); }
+      }
+
+      @media (max-width: 720px) {
+        .frame {
+          padding: 28px 18px 48px;
+        }
+      }
+
+      :root {
+        --canvas: #f1f3ee;
+        --panel: #ffffff;
+        --ink: #1b2b27;
+        --muted: #64736d;
+        --line: #dce3dd;
+        --accent: #d65b45;
+        --accent-2: #c18a21;
+        --accent-3: #178879;
+      }
+
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+      }
+
+      .frame {
+        width: min(1120px, calc(100% - 40px));
+        max-width: none;
+        padding: 28px 0 48px;
+      }
+
+      header {
+        color: var(--ink);
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      header h1 {
+        font-size: 1.8rem;
+        letter-spacing: 0;
+      }
+
+      header p {
+        color: var(--muted);
+      }
+
+      .eyebrow,
+      .step-topic,
+      .metric-label,
+      .event-topic,
+      .event-order,
+      .event-time {
+        font-family: "IBM Plex Mono", monospace;
+      }
+
+      .eyebrow {
+        margin-bottom: 5px;
+        color: var(--accent-3);
+        font-size: 0.72rem;
+        font-weight: 600;
+      }
+
+      .status {
+        flex: 0 0 auto;
+        padding: 8px 11px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        color: var(--muted);
+        background: var(--panel);
+      }
+
+      .status[data-state="live"] {
+        color: #176f61;
+        border-color: #9acfc3;
+      }
+
+      .status[data-state="reconnecting"] {
+        color: #946819;
+        border-color: #e7d29d;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        background: currentColor;
+        box-shadow: none;
+        animation: none;
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-bottom: 22px;
+        border-block: 1px solid var(--line);
+      }
+
+      .flow-step {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 17px 18px;
+      }
+
+      .flow-step + .flow-step {
+        border-left: 1px solid var(--line);
+      }
+
+      .step-index {
+        display: grid;
+        flex: 0 0 30px;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--muted);
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.78rem;
+      }
+
+      .flow-step.is-seen .step-index {
+        border-color: currentColor;
+        color: var(--step-color);
+        background: color-mix(in srgb, var(--step-color) 10%, white);
+      }
+
+      .flow-step[data-topic="order-created"] { --step-color: var(--accent); }
+      .flow-step[data-topic="payment-processed"] { --step-color: var(--accent-2); }
+      .flow-step[data-topic="notification-sent"] { --step-color: var(--accent-3); }
+
+      .step-name {
+        display: block;
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .step-topic {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 0.7rem;
+        overflow-wrap: anywhere;
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .metric {
+        padding: 0 18px 17px;
+      }
+
+      .metric:first-child { padding-left: 0; }
+      .metric + .metric { border-left: 1px solid var(--line); }
+
+      .metric-value {
+        display: block;
+        font-size: 1.7rem;
+        font-weight: 600;
+        line-height: 1.1;
+      }
+
+      .metric-label {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+
+      .card {
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel);
+        box-shadow: 0 5px 18px rgba(27, 43, 39, 0.04);
+        animation: slideUp 350ms ease-out;
+      }
+
+      .event-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .card h2 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .event-summary {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .filter-button {
+        padding: 7px 9px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        color: var(--muted);
+        background: transparent;
+        font: inherit;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
+      .filter-button[aria-pressed="true"] {
+        border-color: var(--line);
+        color: var(--ink);
+        background: var(--canvas);
+      }
+
+      .filter-button:focus-visible {
+        outline: 2px solid var(--accent-3);
+        outline-offset: 2px;
+      }
+
+      .list {
+        gap: 0;
+        max-height: 560px;
+        margin: 0;
+        padding: 0;
+      }
+
+      .event {
+        gap: 9px;
+        padding: 13px 16px;
+        border: 0;
+        border-left: 3px solid var(--accent);
+        border-radius: 0;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        animation: popIn 220ms ease-out;
+      }
+
+      .event.notification-sent { border-left-color: var(--accent-3); }
+      .event.payment-processed { border-left-color: var(--accent-2); }
+
+      .event-title {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+      }
+
+      .event-topic {
+        font-size: 0.79rem;
+      }
+
+      .event-order,
+      .event-time {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 400;
+      }
+
+      .event-time { margin-left: auto; }
+
+      pre {
+        padding: 9px 11px;
+        border-radius: 3px;
+        background: #f4f6f3;
+        color: #263a34;
+        font-size: 0.78rem;
+      }
+
+      .empty-state {
+        margin: 0;
+        padding: 34px 18px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 680px) {
+        .frame { width: min(100% - 28px, 1120px); padding-top: 18px; }
+        header { align-items: flex-start; }
+        header h1 { font-size: 1.5rem; }
+        .status { font-size: 0.72rem; }
+        .flow-step { align-items: flex-start; gap: 7px; padding: 12px 8px; }
+        .step-index { flex-basis: 24px; width: 24px; height: 24px; font-size: 0.68rem; }
+        .step-name { font-size: 0.78rem; }
+        .step-topic { font-size: 0.61rem; }
+        .metric { padding-inline: 10px; }
+        .metric-value { font-size: 1.4rem; }
+        .metric-label { font-size: 0.64rem; }
+        .event-toolbar { align-items: flex-start; flex-direction: column; }
+        .event-time { margin-left: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header>
+        <div>
+          <div class="eyebrow">EVENT OPERATIONS</div>
+          <h1>Kafka flow</h1>
+          <p>Orders <span aria-hidden="true">&rarr;</span> payments <span aria-hidden="true">&rarr;</span> shipping</p>
+        </div>
+        <div class="status" id="stream-status" data-state="connecting" role="status" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="status-label">Connecting</span>
+        </div>
+      </header>
+
+      <section class="flow" aria-label="Order processing stages">
+        <div class="flow-step" data-topic="order-created">
+          <span class="step-index">01</span>
+          <span><span class="step-name">Order</span><span class="step-topic">order-created</span></span>
+        </div>
+        <div class="flow-step" data-topic="payment-processed">
+          <span class="step-index">02</span>
+          <span><span class="step-name">Payment</span><span class="step-topic">payment-processed</span></span>
+        </div>
+        <div class="flow-step" data-topic="notification-sent">
+          <span class="step-index">03</span>
+          <span><span class="step-name">Shipping</span><span class="step-topic">notification-sent</span></span>
+        </div>
+      </section>
+
+      <section class="summary" aria-label="Event counts">
+        <div class="metric">
+          <span class="metric-value" id="orders-count">0</span>
+          <span class="metric-label">ORDERS</span>
+        </div>
+        <div class="metric">
+          <span class="metric-value" id="payments-count">0</span>
+          <span class="metric-label">PAYMENTS</span>
+        </div>
+        <div class="metric">
+          <span class="metric-value" id="shipping-count">0</span>
+          <span class="metric-label">SHIPPING NOTICES</span>
+        </div>
+      </section>
+
+      <section class="card event-panel" aria-labelledby="activity-heading">
+        <div class="event-toolbar">
+          <div>
+            <h2 id="activity-heading">Event activity</h2>
+            <p class="event-summary" id="event-summary">Waiting for events</p>
+          </div>
+          <div class="filters" role="group" aria-label="Filter events">
+            <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-button" type="button" data-filter="order-created" aria-pressed="false">Orders</button>
+            <button class="filter-button" type="button" data-filter="payment-processed" aria-pressed="false">Payments</button>
+            <button class="filter-button" type="button" data-filter="notification-sent" aria-pressed="false">Shipping</button>
+          </div>
+        </div>
+        <div class="list" id="events" aria-live="polite" aria-relevant="additions">
+          <p class="empty-state" id="empty-state">No events received yet</p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const eventList = document.getElementById('events');
+      const status = document.getElementById('stream-status');
+      const eventSummary = document.getElementById('event-summary');
+      const counts = {
+        'order-created': 0,
+        'payment-processed': 0,
+        'notification-sent': 0,
+      };
+      const eventHistory = [];
+      let activeFilter = 'all';
+
+      function setConnectionState(state, label) {
+        status.dataset.state = state;
+        status.querySelector('.status-label').textContent = label;
+      }
+
+      function updateSummary() {
+        document.getElementById('orders-count').textContent = counts['order-created'];
+        document.getElementById('payments-count').textContent = counts['payment-processed'];
+        document.getElementById('shipping-count').textContent = counts['notification-sent'];
+
+        const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+        eventSummary.textContent = total === 1 ? '1 event received' : `${total} events received`;
+      }
+
+      function renderEvents() {
+        const visibleEvents = eventHistory.filter((item) => activeFilter === 'all' || item.topic === activeFilter);
+        eventList.replaceChildren();
+
+        if (visibleEvents.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'empty-state';
+          empty.textContent = eventHistory.length === 0 ? 'No events received yet' : 'No events match this filter';
+          eventList.appendChild(empty);
+          return;
+        }
+
+        for (const item of visibleEvents) {
+          const card = document.createElement('article');
+          card.className = `event ${item.topic === 'notification-sent' ? 'notification-sent' : item.topic === 'payment-processed' ? 'payment-processed' : ''}`;
+
+          const title = document.createElement('div');
+          title.className = 'event-title';
+
+          const topic = document.createElement('span');
+          topic.className = 'event-topic';
+          topic.textContent = item.topic;
+          title.appendChild(topic);
+
+          if (item.payload && item.payload.orderId !== undefined) {
+            const order = document.createElement('span');
+            order.className = 'event-order';
+            order.textContent = `Order ${item.payload.orderId}`;
+            title.appendChild(order);
+          }
+
+          const time = document.createElement('time');
+          time.className = 'event-time';
+          time.dateTime = item.timestamp;
+          time.textContent = new Date(item.timestamp).toLocaleTimeString();
+          title.appendChild(time);
+
+          const payload = document.createElement('pre');
+          payload.textContent = JSON.stringify(item.payload, null, 2);
+          card.append(title, payload);
+          eventList.appendChild(card);
+        }
+      }
+
+      document.querySelector('.filters').addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-filter]');
+        if (!button) return;
+
+        activeFilter = button.dataset.filter;
+        document.querySelectorAll('.filter-button').forEach((filterButton) => {
+          filterButton.setAttribute('aria-pressed', String(filterButton === button));
+        });
+        renderEvents();
+      });
+
+      const source = new EventSource('/events');
+      source.onopen = () => setConnectionState('live', 'Live');
+      source.onerror = () => setConnectionState('reconnecting', 'Reconnecting');
+
+      source.addEventListener('kafka', (message) => {
+        try {
+          const item = JSON.parse(message.data);
+          if (!(item.topic in counts)) return;
+
+          eventHistory.unshift(item);
+          if (eventHistory.length > 100) eventHistory.pop();
+          counts[item.topic] += 1;
+
+          const stage = document.querySelector(`.flow-step[data-topic="${item.topic}"]`);
+          if (stage) stage.classList.add('is-seen');
+
+          updateSummary();
+          renderEvents();
+        } catch (error) {
+          console.error('Could not render Kafka event', error);
+        }
+      });
+    </script>
+  </body>
+</html>
